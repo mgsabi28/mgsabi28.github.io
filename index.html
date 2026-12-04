@@ -2,7 +2,7 @@
 <html lang="de" data-theme="light">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Abi Finanzen 28</title>
     <!-- Inter Schriftart für modernes Fintech-UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -141,12 +141,17 @@
         min-height: 100%;
         margin: 0;
         padding: 0;
+        overflow-x: hidden;
+        max-width: 100%;
       }
 
       body {
         min-height: 100vh;
+        min-height: 100dvh;
         margin: 0;
         padding: 0;
+        overflow-x: hidden;
+        max-width: 100%;
         display: flex;
         flex-direction: column;
         background-color: var(--pico-background-color);
@@ -155,12 +160,26 @@
         transition: background-color 0.3s ease, color 0.3s ease;
       }
 
+      button,
+      a,
+      select,
+      input,
+      textarea,
+      summary,
+      label,
+      [role="button"] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
       #login-container {
         min-height: 100vh;
+        min-height: 100dvh;
       }
 
       #app-container {
         min-height: 100vh;
+        min-height: 100dvh;
         width: 100%;
       }
 
@@ -256,7 +275,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.75rem 1rem;
+        padding: calc(0.75rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 0.75rem max(1rem, env(safe-area-inset-left, 0px));
         background-color: var(--pico-card-background-color);
         border-bottom: 1px solid var(--pico-muted-border-color);
         box-shadow: 0 2px 12px rgba(11, 25, 44, 0.05);
@@ -265,14 +284,15 @@
         display: flex;
         align-items: center;
         gap: 0.65rem;
+        flex: 1 1 auto;
         min-width: 0;
       }
       .hamburger-btn {
         all: unset;
         box-sizing: border-box;
-        width: 38px;
-        height: 38px;
-        min-height: 38px;
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
         border-radius: 10px;
         display: inline-flex;
         align-items: center;
@@ -280,6 +300,7 @@
         color: var(--text-primary);
         cursor: pointer;
         flex-shrink: 0;
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       }
       .hamburger-btn:hover {
@@ -290,19 +311,24 @@
         outline-offset: 2px;
       }
       .mobile-header-title {
+        flex: 1 1 auto;
+        min-width: 0;
         margin: 0 !important;
-        font-size: clamp(1.05rem, 4.4vw, 1.3rem) !important;
+        font-size: clamp(1rem, 4.2vw, 1.25rem) !important;
         font-weight: 700 !important;
-        line-height: 1.25;
+        line-height: 1.2;
         letter-spacing: -0.02em !important;
         white-space: normal !important;
-        word-break: break-word;
-        overflow-wrap: anywhere;
+        word-break: normal;
+        overflow-wrap: break-word;
         color: var(--text-primary);
       }
       .theme-switch-control {
         display: inline-flex !important;
         align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
         margin: 0 !important;
         padding: 0;
         background: transparent;
@@ -383,7 +409,7 @@
       .app-footer {
         width: 100%;
         margin-top: auto;
-        padding: 2rem 0 1.25rem 0;
+        padding: 2rem 0 calc(1.25rem + env(safe-area-inset-bottom, 0px)) 0;
         text-align: center;
         background: transparent !important;
         border: none !important;
@@ -401,12 +427,13 @@
 
       /* Login Screen Redesign */
       .login-wrapper {
+        min-height: 100vh;
         min-height: 100dvh;
         flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: 1.5rem 1rem 1rem;
+        padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
         box-sizing: border-box;
         transition: opacity 0.25s ease;
       }
@@ -642,7 +669,7 @@
         border-right: 1px solid var(--pico-muted-border-color);
         display: flex;
         flex-direction: column;
-        padding: 1.35rem 1rem;
+        padding: calc(1.35rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
       }
       .sidebar-header {
         display: flex;
@@ -754,8 +781,9 @@
       .sidebar-lock-btn {
         all: unset;
         box-sizing: border-box;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
         padding: 0;
         margin: 0;
         flex-shrink: 0;
@@ -768,6 +796,7 @@
         color: #FF2D73;
         cursor: pointer;
         transition: background-color 0.2s ease, border-color 0.2s ease;
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       }
       .sidebar-lock-btn:hover,
@@ -799,9 +828,14 @@
         display: flex;
         flex-direction: column;
         min-height: 100dvh;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
       }
       .app-content-inner {
-        max-width: none;
+        max-width: 100%;
+        min-width: 0;
         width: 100%;
         margin: 0;
       }
@@ -818,6 +852,7 @@
           width: 240px;
           min-width: 240px;
           height: 100vh;
+          height: 100dvh;
           z-index: 200;
           overflow-y: auto;
         }
@@ -829,6 +864,47 @@
         }
       }
       @media (max-width: 767px) {
+        :root,
+        [data-theme="light"],
+        :root[data-theme="light"],
+        [data-theme="dark"],
+        :root[data-theme="dark"] {
+          --control-height: 44px;
+          --control-height-sm: 44px;
+        }
+        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+        select,
+        textarea {
+          font-size: 16px !important;
+        }
+        .sidebar-brand {
+          white-space: normal;
+          line-height: 1.25;
+          overflow-wrap: break-word;
+        }
+        .sidebar-close-btn,
+        .modal-close-btn {
+          width: 44px;
+          height: 44px;
+          min-width: 44px;
+          min-height: 44px;
+        }
+        .admin-segment-btn,
+        .admin-btn-primary,
+        .admin-btn-secondary,
+        .btn-storno-inline,
+        .btn-csv-export,
+        .admin-switch-row {
+          min-height: 44px !important;
+        }
+        .btn-storno-inline {
+          height: 44px !important;
+        }
+        .overflow-auto,
+        .admin-log-list {
+          -webkit-overflow-scrolling: touch;
+          max-width: 100%;
+        }
         .app-sidebar {
           position: fixed;
           top: 0;
@@ -836,19 +912,21 @@
           bottom: 0;
           width: 270px;
           max-width: 82vw;
+          height: 100vh;
           height: 100dvh;
           z-index: 1000;
           transform: translateX(-100%);
           transition: transform 0.25s ease;
           box-shadow: 12px 0 36px rgba(0, 0, 0, 0.28);
           overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
         }
         .app-sidebar.is-open {
           transform: translateX(0);
         }
         main.app-content {
           margin-left: 0;
-          padding: 1.25rem 1rem 1.25rem;
+          padding: 1.25rem max(1rem, env(safe-area-inset-right, 0px)) 1.25rem max(1rem, env(safe-area-inset-left, 0px));
           min-height: calc(100dvh - 60px);
         }
       }
@@ -1249,7 +1327,7 @@
         height: 100dvh !important;
         max-height: 100dvh !important;
         margin: 0 !important;
-        padding: 1rem !important;
+        padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
         box-sizing: border-box !important;
         background: rgba(0, 0, 0, 0.55) !important;
         backdrop-filter: blur(4px);
@@ -1301,6 +1379,15 @@
         min-width: 0;
       }
       @media (max-width: 639px) {
+        dialog.custom-modal .modal-box,
+        #modal-todo .modal-box,
+        #modal-posten .modal-box,
+        #modal-impressum .modal-box,
+        #modal-datenschutz .modal-box {
+          padding: 20px 18px;
+          width: calc(100vw - 1.5rem);
+          max-height: 88dvh;
+        }
         .modal-form-grid-2 {
           grid-template-columns: 1fr;
           gap: 0;
@@ -1440,27 +1527,41 @@
       }
 
       /* Analyse-Dashboard (KPI-Grid, Charts-Grid & Stufenbeitrag-Tracker) */
+      #tab-analyse {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+      }
       .kpi-grid {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        max-width: 100%;
         gap: 1rem;
         margin-bottom: 1.5rem;
       }
       .charts-grid {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        max-width: 100%;
         gap: 1rem;
         margin-bottom: 1.5rem;
       }
       @media (min-width: 768px) {
         .kpi-grid {
-          grid-template-columns: repeat(3, 1fr);
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
         .charts-grid {
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       .kpi-card {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         padding: 1.25rem 1.35rem;
         margin: 0;
         display: flex;
@@ -1491,12 +1592,22 @@
         font-size: 0.82rem;
         color: var(--text-muted);
       }
-      .chart-card {
+      .chart-card,
+      .goal-card,
+      .student-tracker-card {
         margin: 0;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        overflow: hidden;
       }
       .dashboard-chart-box {
         position: relative;
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
         height: 280px;
         display: flex;
         align-items: center;
@@ -1504,7 +1615,8 @@
         padding: 0.5rem 0;
       }
       .dashboard-chart-box canvas {
-        max-width: 100%;
+        width: 100% !important;
+        max-width: 100% !important;
         max-height: 100%;
       }
       .student-tracker-card details summary {
@@ -4566,6 +4678,28 @@
 
       /* ---------------- Zentrales State-Rendering ---------------- */
 
+      function isTransactionInactive(tx) {
+        if (!tx) return true;
+        const status = String(tx.status || '').trim().toLowerCase();
+        if (
+          status === 'storniert' ||
+          status === 'storno' ||
+          status === 'deleted' ||
+          status === 'gelöscht' ||
+          status === 'geloescht' ||
+          status === 'cancelled' ||
+          status === 'canceled' ||
+          status.indexOf('storn') !== -1 ||
+          status.indexOf('delet') !== -1
+        ) {
+          return true;
+        }
+        if (tx.deleted === true || tx.isDeleted === true || tx.storniert === true || tx.hidden === true) {
+          return true;
+        }
+        return false;
+      }
+
       // Antwort einer Schreib-Aktion (frischer Core-State) übernehmen.
       // Die Historie ist danach veraltet und wird beim nächsten Öffnen von Tab 3 neu geladen.
       function renderAppState(state) {
@@ -4578,7 +4712,12 @@
         if (!state) return;
         renderQuickViewAndOpenItems(state);
         try {
-          localStorage.setItem(CORE_STATE_KEY, JSON.stringify(state));
+          const sanitizedState = Object.assign({}, state, {
+            recentTransactions: Array.isArray(state.recentTransactions)
+              ? state.recentTransactions.filter(function (tx) { return !isTransactionInactive(tx); })
+              : []
+          });
+          localStorage.setItem(CORE_STATE_KEY, JSON.stringify(sanitizedState));
         } catch (err) {
           // localStorage voll oder blockiert (z. B. privater Modus) -> ignorieren
         }
@@ -4591,12 +4730,13 @@
       function renderQuickViewAndOpenItems(state) {
         if (!state) return;
         const previousStudents = Array.isArray(appState.students) ? appState.students : [];
+        const rawRecent = Array.isArray(state.recentTransactions) ? state.recentTransactions : [];
         appState = {
           balance: Number(state.balance) || 0,
           bankBalance: Number(state.bankBalance) || 0,
           cashBalance: Number(state.cashBalance) || 0,
           openItems: Array.isArray(state.openItems) ? state.openItems.slice() : [],
-          recentTransactions: Array.isArray(state.recentTransactions) ? state.recentTransactions.slice() : [],
+          recentTransactions: rawRecent.filter(function (tx) { return !isTransactionInactive(tx); }),
           students: Array.isArray(state.students)
             ? state.students.map(function (s) {
                 return {
@@ -4653,6 +4793,7 @@
             historyLoading = false;
             transactionsLoaded = true;
             renderHistoryTable(transactions);
+            renderRecentTransactions(appState.recentTransactions);
             renderDashboard();
             return transactions;
           })
@@ -4691,11 +4832,28 @@
 
       function renderRecentTransactions(transactions) {
         const container = document.getElementById('recentTransactionsList');
+        if (!container) return;
         container.innerHTML = '';
 
-        const recent = (transactions || []).slice(0, 5);
+        const inputList = Array.isArray(transactions) ? transactions : [];
+        let combined = [];
+
+        if (Array.isArray(historyCache) && historyCache.length > 0) {
+          // Etwaige noch nicht synchronisierte optimistische Einträge (ohne rowNumber) voranstellen
+          const optimisticOnly = inputList.filter(function (tx) {
+            return tx && !tx.rowNumber && !isTransactionInactive(tx);
+          });
+          combined = optimisticOnly.concat(historyCache);
+        } else {
+          combined = inputList;
+        }
+
+        const recent = combined.filter(function (tx) {
+          return !isTransactionInactive(tx);
+        }).slice(0, 5);
+
         if (recent.length === 0) {
-          container.textContent = 'Noch keine Buchungen vorhanden.';
+          container.textContent = 'Noch keine aktiven Buchungen vorhanden.';
           return;
         }
 
@@ -4978,7 +5136,7 @@
         const stornoActive = isStornoModeActive();
 
         filtered.forEach(function (tx) {
-          const isStorniert = String(tx.status || '').toLowerCase() === 'storniert';
+          const isStorniert = isTransactionInactive(tx);
           const isIncome = tx.type === 'Einnahme';
           const isTransfer = tx.type === 'Umbuchung';
           const catDisplay = getCategoryDisplay(tx.category);
@@ -5310,7 +5468,7 @@
         let totalExpenses = 0;
 
         sourceTransactions.forEach(function (tx) {
-          if (!tx || String(tx.status || '').toLowerCase() === 'storniert') return;
+          if (isTransactionInactive(tx)) return;
 
           const rawAmt = Number(tx.amount) || 0;
           const absAmt = Math.abs(rawAmt);
@@ -5556,7 +5714,7 @@
         const expenseTotals = {};
         let totalExpenses = 0;
         sourceTransactions.forEach(function (tx) {
-          if (!tx || String(tx.status || '').toLowerCase() === 'storniert') return;
+          if (isTransactionInactive(tx)) return;
           const rawAmt = Number(tx.amount) || 0;
           const isExpense = tx.type === 'Ausgabe' || rawAmt < 0;
           const absAmt = Math.abs(rawAmt);
@@ -5895,6 +6053,46 @@
         reloadHistory: function () {
           invalidateHistory();
           return loadHistory();
+        },
+        markTransactionStorniert: function (rowNumber) {
+          const targetRow = Number(rowNumber);
+          if (!isNaN(targetRow) && targetRow > 0) {
+            if (Array.isArray(historyCache)) {
+              historyCache = historyCache.map(function (tx) {
+                if (tx && Number(tx.rowNumber) === targetRow) {
+                  return Object.assign({}, tx, { status: 'storniert' });
+                }
+                return tx;
+              });
+            }
+            if (Array.isArray(appState.recentTransactions)) {
+              appState.recentTransactions = appState.recentTransactions.filter(function (tx) {
+                return tx && Number(tx.rowNumber) !== targetRow && !isTransactionInactive(tx);
+              });
+            }
+          } else if (Array.isArray(appState.recentTransactions)) {
+            appState.recentTransactions = appState.recentTransactions.filter(function (tx) {
+              return !isTransactionInactive(tx);
+            });
+          }
+
+          try {
+            const cachedRaw = localStorage.getItem(CORE_STATE_KEY);
+            if (cachedRaw) {
+              const cachedObj = JSON.parse(cachedRaw);
+              if (cachedObj && Array.isArray(cachedObj.recentTransactions)) {
+                cachedObj.recentTransactions = cachedObj.recentTransactions.filter(function (tx) {
+                  if (!tx || isTransactionInactive(tx)) return false;
+                  return isNaN(targetRow) || targetRow <= 0 || Number(tx.rowNumber) !== targetRow;
+                });
+                localStorage.setItem(CORE_STATE_KEY, JSON.stringify(cachedObj));
+              }
+            }
+          } catch (err) {}
+
+          renderRecentTransactions(appState.recentTransactions);
+          if (historyCache !== null) renderHistoryTable();
+          renderDashboard();
         },
         renderHistoryTable: function () {
           renderHistoryTable();

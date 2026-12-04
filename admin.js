@@ -138,6 +138,9 @@
         .then(function () {
           closeModal();
           notifySuccess('Buchung wurde storniert.');
+          if (typeof api.markTransactionStorniert === 'function') {
+            api.markTransactionStorniert(txToStorno.rowNumber);
+          }
           const tasks = [];
           if (typeof api.reloadHistory === 'function') tasks.push(api.reloadHistory());
           if (typeof api.reloadCoreState === 'function') tasks.push(api.reloadCoreState());
