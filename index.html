@@ -3257,9 +3257,9 @@
           <h3>1. Datenerfassung</h3>
           <p>Diese Web-App dient ausschließlich der internen Finanzverwaltung des Abiball-Komitees 2028. Eingegebene Buchungen (Namen, Beträge, Kategorien und Belege) werden zur Verarbeitung an Google Sheets und Google Drive übertragen.</p>
           <h3>2. Hosting</h3>
-          <p>Die Anwendung wird über Netlify bereitgestellt. Dabei werden technisch bedingt IP-Adressen temporär in Server-Logs verarbeitet.</p>
+          <p>Die Anwendung wird über GitHub Pages (GitHub, Inc.) bereitgestellt. Dabei werden technisch bedingt IP-Adressen temporär in Server-Logs verarbeitet.</p>
           <h3>3. Lokaler Speicher</h3>
-          <p>Wir nutzen den <code>localStorage</code> des Browsers ausschließlich für technisch notwendige Funktionen (Speicherung des Logins, Theme-Präferenz sowie Zwischenspeicherung ausstehender Buchungen für die Widerruf-Funktion). Es findet kein Tracking statt.</p>
+          <p>Wir nutzen den <code>localStorage</code> und <code>sessionStorage</code> des Browsers ausschließlich für technisch notwendige Funktionen (Speicherung der aktiven Sitzung, Theme-Präferenz sowie Zwischenspeicherung ausstehender Buchungen für die Widerruf-Funktion). Es findet kein Tracking statt.</p>
         </div>
         <footer class="modal-footer">
           <button type="button" class="modal-done-btn" onclick="document.getElementById('modal-datenschutz').close()">Fertig</button>
