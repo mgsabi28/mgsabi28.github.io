@@ -2269,6 +2269,66 @@
         width: 130px;
       }
 
+      .admin-resp-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .admin-resp-row {
+        display: grid;
+        grid-template-columns: minmax(240px, 1fr) 104px 116px 132px;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 0.75rem 0.95rem;
+        border-radius: var(--radius-card);
+        border: 1px solid var(--border-subtle);
+        background: var(--pico-card-background-color);
+        transition: border-color 0.16s ease;
+      }
+
+      .admin-resp-row:hover {
+        border-color: var(--pico-form-element-border-color);
+      }
+
+      .admin-resp-row.is-archived {
+        opacity: 0.72;
+        background: var(--surface-subtle);
+      }
+
+      .admin-resp-row > *,
+      .admin-resp-row input[type="text"] {
+        margin: 0 !important;
+        box-sizing: border-box;
+        height: var(--control-height);
+        min-height: var(--control-height);
+        border-radius: var(--radius-control) !important;
+      }
+
+      .admin-resp-row input[type="text"] {
+        width: 100%;
+      }
+
+      .admin-resp-add-fields {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.7rem;
+        width: 100%;
+      }
+
+      .admin-resp-add-fields input[type="text"] {
+        flex: 1 1 240px;
+        margin: 0 !important;
+        height: var(--control-height);
+        min-height: var(--control-height);
+        border-radius: var(--radius-control) !important;
+        box-sizing: border-box;
+      }
+
       .admin-cat-actions {
         display: contents;
       }
@@ -2401,6 +2461,12 @@
         .admin-cat-actions button {
           width: auto;
           min-width: 116px;
+        }
+        .admin-resp-row {
+          grid-template-columns: 1fr;
+        }
+        .admin-resp-row .admin-status-badge {
+          justify-self: start;
         }
       }
 
@@ -2830,7 +2896,9 @@
 
             <!-- Verantwortliche Person -->
             <label for="user">Verantwortlicher</label>
-            <input type="text" id="user" name="user" placeholder="Name" required>
+            <select id="user" name="user" required>
+              <option value="" disabled selected>Verantwortlichen wählen...</option>
+            </select>
 
             <!-- Konto: Bankkonto oder Barkasse (direkt über dem Beleg-Upload) -->
             <fieldset id="accountFieldset">
@@ -2927,7 +2995,7 @@
           <!-- Kompakte Suche + Filter + Export -->
           <div class="history-toolbar">
             <input type="search" id="historySearch" placeholder="Suchen..." aria-label="Buchungen suchen">
-            <select id="historyFilter" aria-label="Filtern nach Typ oder Kategorie">
+            <select id="historyFilter" aria-label="Filtern nach Typ, Kategorie oder Verantwortlichem">
               <option value="ALL">Alle</option>
               <optgroup label="Nach Typ">
                 <option value="TYPE:Einnahme">Nur Einnahmen</option>
@@ -2942,6 +3010,7 @@
                 <option value="CAT:Umbuchung">Kategorie: Umbuchung</option>
                 <option value="CAT:Sonstiges">Kategorie: Sonstiges</option>
               </optgroup>
+              <optgroup label="Nach Verantwortlichem" id="historyFilterResponsibles"></optgroup>
             </select>
             <button type="button" id="btn-export-csv" class="secondary btn-csv-export hidden">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
@@ -3117,7 +3186,9 @@
               </div>
               <div>
                 <label for="posten-user">Verantwortlicher</label>
-                <input type="text" id="posten-user" name="postenUser" placeholder="Name" required>
+                <select id="posten-user" name="postenUser" required>
+                  <option value="" disabled selected>Verantwortlichen wählen...</option>
+                </select>
               </div>
             </div>
 
@@ -3185,7 +3256,9 @@
               </div>
               <div>
                 <label for="todo-user">Zuständig</label>
-                <input type="text" id="todo-user" name="todoUser" placeholder="Name / Team" required>
+                <select id="todo-user" name="todoUser" required>
+                  <option value="" disabled selected>Verantwortlichen wählen...</option>
+                </select>
               </div>
             </div>
 
@@ -3493,7 +3566,8 @@
       let appConfig = {
         jahrgang_name: 'Abi Finanzen 28',
         abiball_ziel: 0,
-        kategorien: []
+        kategorien: [],
+        verantwortliche: []
       };
 
       // Prio 3: Zwischenspeicher der kompletten Historie (null = noch nicht / neu zu laden)
@@ -3983,6 +4057,7 @@
         field.classList.remove('field-error-highlight');
         if (field._onGentleErrorInput) {
           field.removeEventListener('input', field._onGentleErrorInput);
+          field.removeEventListener('change', field._onGentleErrorInput);
           field._onGentleErrorInput = null;
         }
         const next = field.nextElementSibling;
@@ -4025,13 +4100,17 @@
 
             if (field._onGentleErrorInput) {
               field.removeEventListener('input', field._onGentleErrorInput);
+              field.removeEventListener('change', field._onGentleErrorInput);
             }
             field._onGentleErrorInput = function () {
               field.classList.remove('field-error-highlight');
               if (errorMsg.isConnected) errorMsg.remove();
+              field.removeEventListener('input', field._onGentleErrorInput);
+              field.removeEventListener('change', field._onGentleErrorInput);
               field._onGentleErrorInput = null;
             };
             field.addEventListener('input', field._onGentleErrorInput, { once: true });
+            field.addEventListener('change', field._onGentleErrorInput, { once: true });
           }
         });
 
@@ -4142,12 +4221,54 @@
         return { name: raw, color: null };
       }
 
+      function normalizeResponsibles(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const seen = new Set();
+        const normalized = [];
+
+        rawList.forEach(function (item, idx) {
+          let name = '';
+          let id = '';
+          let active = true;
+
+          if (typeof item === 'string') {
+            name = item.trim();
+          } else if (item && typeof item === 'object') {
+            name = String(item.name || item.label || '').trim();
+            id = String(item.id || '').trim();
+            active = item.active !== false;
+          }
+
+          if (!name) return;
+          const key = name.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+
+          if (!id) {
+            const slug = name.toLowerCase()
+              .replace(/ä/g, 'ae')
+              .replace(/ö/g, 'oe')
+              .replace(/ü/g, 'ue')
+              .replace(/ß/g, 'ss')
+              .replace(/[^a-z0-9]+/g, '_')
+              .replace(/^_+|_+$/g, '')
+              .slice(0, 24) || 'person';
+            id = 'resp_' + slug + '_' + (idx + 1);
+          }
+
+          normalized.push({ id: id, name: name, active: active });
+        });
+
+        return normalized;
+      }
+
       function applyAppConfig(cfg) {
         if (!cfg) return;
         appConfig = {
           jahrgang_name: cfg.jahrgang_name ? String(cfg.jahrgang_name) : 'Abi Finanzen 28',
           abiball_ziel: Number(cfg.abiball_ziel) || 0,
-          kategorien: Array.isArray(cfg.kategorien) ? cfg.kategorien : []
+          kategorien: Array.isArray(cfg.kategorien) ? cfg.kategorien : [],
+          verantwortliche: normalizeResponsibles(cfg.verantwortliche)
         };
 
         const sidebarBrandEl = document.getElementById('sidebar-brand-title');
@@ -4161,7 +4282,9 @@
           document.title = appConfig.jahrgang_name;
         }
 
-        populateCategories((historyCache || []).concat(appState.recentTransactions || []));
+        const allKnownTx = (historyCache || []).concat(appState.recentTransactions || []);
+        populateCategories(allKnownTx);
+        populateResponsibles(allKnownTx);
         if (historyCache !== null) renderHistoryTable();
         renderRecentTransactions(appState.recentTransactions);
         renderOpenItems(appState.openItems);
@@ -4268,6 +4391,92 @@
           postenCategoryEl.value = currentPostenSelection;
         }
         updateCategoryMode();
+      }
+
+      /**
+       * Befüllt alle Verantwortlichen-Dropdowns (Schnellbuchung, Posten, To-Do)
+       * mit aktiven Admin-Namen und ergänzt die Filter-Gruppe in der Historie.
+       */
+      function populateResponsibles(transactions) {
+        const configList = normalizeResponsibles(appConfig.verantwortliche);
+        const activeNames = configList
+          .filter(function (r) { return r && r.active !== false; })
+          .map(function (r) { return r.name; });
+
+        const selectIds = ['user', 'posten-user', 'todo-user'];
+        const activeNameSet = new Set(activeNames);
+
+        selectIds.forEach(function (elId) {
+          const selectEl = document.getElementById(elId);
+          if (!selectEl) return;
+
+          const currentVal = selectEl.value;
+          selectEl.innerHTML = '';
+
+          const placeholderOpt = document.createElement('option');
+          placeholderOpt.value = '';
+          placeholderOpt.disabled = true;
+          placeholderOpt.defaultSelected = true;
+          placeholderOpt.textContent = activeNames.length > 0
+            ? 'Verantwortlichen wählen...'
+            : 'Noch keine Namen im Admin angelegt';
+          selectEl.appendChild(placeholderOpt);
+
+          activeNames.forEach(function (name) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            selectEl.appendChild(opt);
+          });
+
+          if (currentVal && activeNameSet.has(currentVal)) {
+            selectEl.value = currentVal;
+          } else {
+            selectEl.value = '';
+          }
+        });
+
+        if (historyFilter) {
+          const userOptGroup = document.getElementById('historyFilterResponsibles') ||
+            historyFilter.querySelector('optgroup[label="Nach Verantwortlichem"]');
+          if (userOptGroup) {
+            const prevFilterVal = historyFilter.value;
+            const filterNames = [];
+            const seenLower = new Set();
+
+            function addFilterName(rawName) {
+              const cleaned = String(rawName || '').trim();
+              if (!cleaned) return;
+              const lower = cleaned.toLowerCase();
+              if (seenLower.has(lower)) return;
+              seenLower.add(lower);
+              filterNames.push(cleaned);
+            }
+
+            configList.forEach(function (r) {
+              if (r && r.name) addFilterName(r.name);
+            });
+            if (Array.isArray(transactions)) {
+              transactions.forEach(function (tx) {
+                if (tx && tx.user) addFilterName(tx.user);
+              });
+            }
+
+            userOptGroup.innerHTML = '';
+            const validFilterValues = new Set();
+            filterNames.forEach(function (name) {
+              const opt = document.createElement('option');
+              opt.value = 'USER:' + name;
+              opt.textContent = 'Verantwortlich: ' + name;
+              validFilterValues.add(opt.value);
+              userOptGroup.appendChild(opt);
+            });
+
+            if (prevFilterVal && prevFilterVal.indexOf('USER:') === 0 && validFilterValues.has(prevFilterVal)) {
+              historyFilter.value = prevFilterVal;
+            }
+          }
+        }
       }
 
       /* ---------------- Formular: Optimistic UI + 5s-Widerruf-Timer ---------------- */
@@ -5097,6 +5306,7 @@
         if (Array.isArray(transactions)) {
           historyCache = transactions;
           populateCategories(historyCache);
+          populateResponsibles(historyCache);
         }
 
         const listEl = document.getElementById('historyTableBody');
@@ -5115,6 +5325,9 @@
             const wantedName = getCategoryDisplay(wantedCat).name;
             const txCatName = getCategoryDisplay(tx.category).name;
             if (String(tx.category) !== wantedCat && txCatName !== wantedName) return false;
+          } else if (filterVal.indexOf('USER:') === 0) {
+            const wantedUser = filterVal.slice(5).trim().toLowerCase();
+            if (String(tx.user || '').trim().toLowerCase() !== wantedUser) return false;
           }
 
           if (query) {
@@ -6326,7 +6539,14 @@
 
           if (prefill) {
             if (prefill.title && titleInput) titleInput.value = prefill.title;
-            if (prefill.user && userModalInput) userModalInput.value = prefill.user;
+            if (prefill.user && userModalInput) {
+              const wantedUserLower = String(prefill.user).trim().toLowerCase();
+              const matchedOpt = Array.from(userModalInput.options || []).find(function (opt) {
+                return !opt.disabled && opt.value &&
+                  (opt.value === prefill.user || opt.value.toLowerCase() === wantedUserLower);
+              });
+              userModalInput.value = matchedOpt ? matchedOpt.value : '';
+            }
             if (prefill.dueDate && dueDateModalInput) dueDateModalInput.value = prefill.dueDate;
             if (prefill.category && categoryInput) {
               const hasOption = Array.from(categoryInput.options).some(function (opt) {
@@ -6752,6 +6972,7 @@
       }
 
       function bootstrapApp() {
+        populateResponsibles([]);
         initTheme();
         initModalScrollLock();
         initSidebarDrawer();

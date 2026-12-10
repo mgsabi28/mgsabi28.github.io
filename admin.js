@@ -11,7 +11,7 @@
 
   const SECTIONS = [
     { id: 'budget', label: 'Budget & Ziel' },
-    { id: 'categories', label: 'Kategorien' },
+    { id: 'categories', label: 'Kategorien & Namen' },
     { id: 'security', label: 'Sicherheit & Log' }
   ];
 
@@ -45,6 +45,7 @@
     const api = getAPI();
     const cfg = api && typeof api.getConfig === 'function' ? api.getConfig() : null;
     const rawCats = cfg && Array.isArray(cfg.kategorien) ? cfg.kategorien : [];
+    const rawResp = cfg && Array.isArray(cfg.verantwortliche) ? cfg.verantwortliche : [];
     return {
       jahrgang_name: cfg && cfg.jahrgang_name ? String(cfg.jahrgang_name) : '',
       abiball_ziel: cfg && !isNaN(Number(cfg.abiball_ziel)) ? Number(cfg.abiball_ziel) : 0,
@@ -56,7 +57,23 @@
           budget: c && !isNaN(Number(c.budget)) ? Number(c.budget) : 0,
           active: c ? c.active !== false : true
         };
-      })
+      }),
+      verantwortliche: rawResp
+        .map(function (r, idx) {
+          if (typeof r === 'string') {
+            const trimmed = r.trim();
+            return trimmed ? { id: 'resp_' + (idx + 1), name: trimmed, active: true } : null;
+          }
+          if (!r || typeof r !== 'object') return null;
+          const name = String(r.name || r.label || '').trim();
+          if (!name) return null;
+          return {
+            id: String(r.id || ('resp_' + (idx + 1))),
+            name: name,
+            active: r.active !== false
+          };
+        })
+        .filter(Boolean)
     };
   }
 
@@ -89,6 +106,25 @@
     const existingIds = new Set((existingList || []).map(function (c) { return c.id; }));
     if (existingIds.has(candidate)) {
       candidate = 'cat_' + baseSlug + '_' + Date.now().toString(36);
+    }
+    return candidate;
+  }
+
+  function buildResponsibleId(name, existingList) {
+    const baseSlug = String(name || 'person')
+      .toLowerCase()
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 20) || 'person';
+
+    let candidate = 'resp_' + baseSlug;
+    const existingIds = new Set((existingList || []).map(function (r) { return r.id; }));
+    if (existingIds.has(candidate)) {
+      candidate = 'resp_' + baseSlug + '_' + Date.now().toString(36);
     }
     return candidate;
   }
@@ -396,6 +432,43 @@
       });
   }
 
+  function saveResponsiblesConfig(nextList, successMessage, triggerBtn, errorEl) {
+    if (!isAdminSession()) return;
+    const api = getAPI();
+    if (!api) return;
+
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.classList.add('hidden');
+    }
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.setAttribute('aria-busy', 'true');
+    }
+
+    api.callAPI('updateConfig', { verantwortliche: nextList })
+      .then(function (res) {
+        if (res && res.config && typeof api.applyAppConfig === 'function') {
+          api.applyAppConfig(res.config);
+        }
+        notifySuccess(successMessage);
+        renderPanel();
+      })
+      .catch(function (err) {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.removeAttribute('aria-busy');
+        }
+        const msg = (err && err.message) ? err.message : 'Verantwortliche konnten nicht gespeichert werden.';
+        if (errorEl) {
+          errorEl.textContent = msg;
+          errorEl.classList.remove('hidden');
+        } else {
+          notifyError(msg);
+        }
+      });
+  }
+
   function renderCategoriesView(container) {
     const cfg = cloneConfig();
 
@@ -586,6 +659,176 @@
 
     addCard.appendChild(addForm);
     container.appendChild(addCard);
+
+    // Card 3: Verantwortliche verwalten
+    const respListCard = document.createElement('article');
+    respListCard.className = 'admin-card';
+
+    const respListHeader = document.createElement('div');
+    respListHeader.className = 'admin-card-header';
+    const respListTitle = document.createElement('h3');
+    respListTitle.textContent = 'Verantwortliche verwalten';
+    respListHeader.appendChild(respListTitle);
+    respListCard.appendChild(respListHeader);
+
+    const respListHint = document.createElement('p');
+    respListHint.className = 'admin-muted';
+    respListHint.textContent = 'Nur hier angelegte, aktive Namen erscheinen im Verantwortlichen-Dropdown (Schnellbuchung, Posten & To-Dos).';
+    respListCard.appendChild(respListHint);
+
+    const respListError = document.createElement('p');
+    respListError.className = 'admin-inline-error hidden';
+
+    const respListWrap = document.createElement('div');
+    respListWrap.className = 'admin-resp-list';
+
+    if (cfg.verantwortliche.length === 0) {
+      const emptyResp = document.createElement('p');
+      emptyResp.className = 'admin-muted';
+      emptyResp.textContent = 'Noch keine Verantwortlichen angelegt.';
+      respListWrap.appendChild(emptyResp);
+    } else {
+      cfg.verantwortliche.forEach(function (person, index) {
+        const isActive = person.active !== false;
+        const row = document.createElement('div');
+        row.className = 'admin-resp-row' + (isActive ? '' : ' is-archived');
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = person.name;
+        nameInput.placeholder = 'Name';
+        nameInput.setAttribute('aria-label', 'Name für ' + person.name);
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'admin-status-badge ' + (isActive ? 'is-active' : 'is-archived');
+        statusBadge.textContent = isActive ? 'Aktiv' : 'Archiviert';
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-cat-actions';
+
+        const saveRowBtn = document.createElement('button');
+        saveRowBtn.type = 'button';
+        saveRowBtn.className = 'admin-btn-secondary';
+        saveRowBtn.textContent = 'Speichern';
+        saveRowBtn.addEventListener('click', function () {
+          const nextName = nameInput.value.trim();
+          if (!nextName) {
+            respListError.textContent = 'Name darf nicht leer sein.';
+            respListError.classList.remove('hidden');
+            return;
+          }
+          const hasDuplicate = cfg.verantwortliche.some(function (other, i) {
+            return i !== index && String(other.name || '').trim().toLowerCase() === nextName.toLowerCase();
+          });
+          if (hasDuplicate) {
+            respListError.textContent = 'Der Name "' + nextName + '" existiert bereits.';
+            respListError.classList.remove('hidden');
+            return;
+          }
+          const updated = cfg.verantwortliche.map(function (r, i) {
+            if (i !== index) return r;
+            return {
+              id: r.id,
+              name: nextName,
+              active: r.active !== false
+            };
+          });
+          saveResponsiblesConfig(updated, 'Verantwortlicher aktualisiert.', saveRowBtn, respListError);
+        });
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'admin-btn-secondary';
+        toggleBtn.textContent = isActive ? 'Archivieren' : 'Reaktivieren';
+        toggleBtn.addEventListener('click', function () {
+          const updated = cfg.verantwortliche.map(function (r, i) {
+            if (i !== index) return r;
+            return Object.assign({}, r, { active: !isActive });
+          });
+          saveResponsiblesConfig(
+            updated,
+            isActive ? 'Verantwortlicher archiviert.' : 'Verantwortlicher reaktiviert.',
+            toggleBtn,
+            respListError
+          );
+        });
+
+        actions.appendChild(saveRowBtn);
+        actions.appendChild(toggleBtn);
+        row.appendChild(nameInput);
+        row.appendChild(statusBadge);
+        row.appendChild(actions);
+        respListWrap.appendChild(row);
+      });
+    }
+
+    respListCard.appendChild(respListWrap);
+    respListCard.appendChild(respListError);
+    container.appendChild(respListCard);
+
+    // Card 4: Neuen Verantwortlichen anlegen
+    const respAddCard = document.createElement('article');
+    respAddCard.className = 'admin-card';
+
+    const respAddHeader = document.createElement('div');
+    respAddHeader.className = 'admin-card-header';
+    const respAddTitle = document.createElement('h3');
+    respAddTitle.textContent = 'Neuen Verantwortlichen anlegen';
+    respAddHeader.appendChild(respAddTitle);
+    respAddCard.appendChild(respAddHeader);
+
+    const respAddForm = document.createElement('form');
+    const respAddFields = document.createElement('div');
+    respAddFields.className = 'admin-resp-add-fields';
+
+    const newRespName = document.createElement('input');
+    newRespName.type = 'text';
+    newRespName.placeholder = 'Name (z. B. Maxim Shcherbakov)';
+    newRespName.required = true;
+    newRespName.setAttribute('aria-label', 'Name des neuen Verantwortlichen');
+
+    const addRespBtn = document.createElement('button');
+    addRespBtn.type = 'submit';
+    addRespBtn.className = 'admin-btn-primary';
+    addRespBtn.textContent = 'Hinzufügen';
+
+    respAddFields.appendChild(newRespName);
+    respAddFields.appendChild(addRespBtn);
+    respAddForm.appendChild(respAddFields);
+
+    const respAddError = document.createElement('p');
+    respAddError.className = 'admin-inline-error hidden';
+    respAddForm.appendChild(respAddError);
+
+    respAddForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nameVal = newRespName.value.trim();
+      if (!nameVal) {
+        respAddError.textContent = 'Bitte einen Namen eingeben.';
+        respAddError.classList.remove('hidden');
+        return;
+      }
+      const existingMatch = cfg.verantwortliche.find(function (r) {
+        return String(r.name || '').trim().toLowerCase() === nameVal.toLowerCase();
+      });
+      if (existingMatch) {
+        respAddError.textContent = existingMatch.active === false
+          ? 'Dieser Name ist bereits archiviert. Nutze oben "Reaktivieren".'
+          : 'Dieser Name existiert bereits.';
+        respAddError.classList.remove('hidden');
+        return;
+      }
+      const nextPerson = {
+        id: buildResponsibleId(nameVal, cfg.verantwortliche),
+        name: nameVal,
+        active: true
+      };
+      const updated = cfg.verantwortliche.concat([nextPerson]);
+      saveResponsiblesConfig(updated, 'Verantwortlicher "' + nameVal + '" hinzugefügt.', addRespBtn, respAddError);
+    });
+
+    respAddCard.appendChild(respAddForm);
+    container.appendChild(respAddCard);
   }
 
   function formatLogTimestamp(isoStr) {
