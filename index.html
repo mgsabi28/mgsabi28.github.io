@@ -5129,7 +5129,25 @@
             if (requestId !== historyRequestId) return null; // veraltete Antwort
             historyLoading = false;
             transactionsLoaded = true;
-            renderHistoryTable(transactions);
+            const txList = Array.isArray(transactions) ? transactions : [];
+            const optimisticOnly = (appState.recentTransactions || []).filter(function (tx) {
+              return tx && !tx.rowNumber && !isTransactionInactive(tx);
+            });
+            const syncedRecent = optimisticOnly.concat(
+              txList.filter(function (tx) { return !isTransactionInactive(tx); })
+            ).slice(0, 5);
+            appState.recentTransactions = syncedRecent;
+            try {
+              const cachedRaw = localStorage.getItem(CORE_STATE_KEY);
+              if (cachedRaw) {
+                const cachedObj = JSON.parse(cachedRaw);
+                if (cachedObj && typeof cachedObj === 'object') {
+                  cachedObj.recentTransactions = syncedRecent;
+                  localStorage.setItem(CORE_STATE_KEY, JSON.stringify(cachedObj));
+                }
+              }
+            } catch (err) {}
+            renderHistoryTable(txList);
             renderRecentTransactions(appState.recentTransactions);
             renderDashboard();
             return transactions;
@@ -5175,7 +5193,7 @@
         const inputList = Array.isArray(transactions) ? transactions : [];
         let combined = [];
 
-        if (Array.isArray(historyCache) && historyCache.length > 0) {
+        if (Array.isArray(historyCache)) {
           // Etwaige noch nicht synchronisierte optimistische Einträge (ohne rowNumber) voranstellen
           const optimisticOnly = inputList.filter(function (tx) {
             return tx && !tx.rowNumber && !isTransactionInactive(tx);
@@ -6282,7 +6300,7 @@
 
         loadAndApplyConfig();
 
-        callAPI('getCoreState')
+        callAPI('getCoreState', { forceRefresh: true })
           .then(function (state) {
             onCoreStateLoaded(state);
             if (role === 'viewer' && historyCache === null) {
