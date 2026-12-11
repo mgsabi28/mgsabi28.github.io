@@ -2722,6 +2722,31 @@
       .history-row.is-expanded .history-row-details {
         display: flex;
       }
+      .note-textarea {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        resize: vertical;
+        min-height: 68px;
+        border-radius: var(--radius-control);
+      }
+      .item-note-line {
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        margin: 0.25rem 0 0;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .history-row-note {
+        flex-basis: 100%;
+        margin-top: 0.2rem;
+        color: var(--text-primary);
+        font-size: 0.84rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
       @media (max-width: 640px) {
         .btn-storno-placeholder {
           display: none;
@@ -2988,6 +3013,10 @@
             <select id="user" name="user" required>
               <option value="" disabled selected>Verantwortlichen wählen...</option>
             </select>
+
+            <!-- Optionale Notiz -->
+            <label for="note">Notiz</label>
+            <textarea id="note" name="note" class="note-textarea" rows="2"></textarea>
 
             <!-- Konto: Bankkonto oder Barkasse (direkt über dem Beleg-Upload) -->
             <fieldset id="accountFieldset">
@@ -3285,6 +3314,9 @@
 
             <label for="posten-due-date">Fälligkeitsdatum</label>
             <input type="date" id="posten-due-date" name="postenDueDate" onclick="if(typeof this.showPicker==='function'){try{this.showPicker();}catch(e){}}" required>
+
+            <label for="posten-note">Notiz</label>
+            <textarea id="posten-note" name="postenNote" class="note-textarea" rows="2"></textarea>
           </div>
           <footer class="modal-footer">
             <button type="button" class="secondary" id="posten-modal-cancel">Abbrechen</button>
@@ -3355,6 +3387,9 @@
 
             <label for="todo-due-date">Frist</label>
             <input type="date" id="todo-due-date" name="todoDueDate" onclick="if(typeof this.showPicker==='function'){try{this.showPicker();}catch(e){}}" required>
+
+            <label for="todo-note">Notiz</label>
+            <textarea id="todo-note" name="todoNote" class="note-textarea" rows="2"></textarea>
 
             <label class="todo-cost-switch-row" for="todo-cost-relevant">
               <span>
@@ -4629,6 +4664,7 @@
               amountMax: tempObj.amountMax,
               dueDate: tempObj.dueDate,
               user: tempObj.user,
+              note: tempObj.note || '',
               receiptUrl: ''
             });
           }
@@ -4917,6 +4953,7 @@
           account: account,
           transferDirection: isTransfer ? transferDir : '',
           user: form.user.value.trim(),
+          note: form.note ? form.note.value.trim() : '',
           dueDate: isOpen ? dueDateInput.value : '',
           receiptUrl: '',
           fileBase64: '',
@@ -5366,6 +5403,13 @@
           }
           details.appendChild(due);
 
+          if (item.note && String(item.note).trim()) {
+            const noteP = document.createElement('p');
+            noteP.className = 'item-note-line';
+            noteP.textContent = 'Notiz: ' + String(item.note).trim();
+            details.appendChild(noteP);
+          }
+
           if (item.receiptUrl) {
             const link = document.createElement('a');
             link.href = item.receiptUrl;
@@ -5423,7 +5467,7 @@
 
           if (query) {
             const catDisplayName = getCategoryDisplay(tx.category).name;
-            const haystack = [tx.date, tx.type, tx.category, catDisplayName, tx.description, tx.user, tx.status]
+            const haystack = [tx.date, tx.type, tx.category, catDisplayName, tx.description, tx.note, tx.user, tx.status]
               .join(' ')
               .toLowerCase();
             if (haystack.indexOf(query) === -1) return false;
@@ -5550,6 +5594,15 @@
             link.addEventListener('click', function (e) { e.stopPropagation(); });
             details.appendChild(link);
           }
+          if (tx.note && String(tx.note).trim()) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'history-row-note';
+            const noteLabel = document.createElement('strong');
+            noteLabel.textContent = 'Notiz: ';
+            noteDiv.appendChild(noteLabel);
+            noteDiv.appendChild(document.createTextNode(String(tx.note).trim()));
+            details.appendChild(noteDiv);
+          }
           row.appendChild(details);
 
           function toggleExpand() {
@@ -5582,7 +5635,7 @@
           return;
         }
 
-        const header = ['Datum', 'Typ', 'Konto', 'Kategorie', 'Beschreibung', 'Verantwortlich', 'Betrag', 'Status', 'Beleg'];
+        const header = ['Datum', 'Typ', 'Konto', 'Kategorie', 'Beschreibung', 'Notiz', 'Verantwortlich', 'Betrag', 'Status', 'Beleg'];
         const lines = [header.map(escapeCsvCell).join(';')];
 
         rows.forEach(function (tx) {
@@ -5595,6 +5648,7 @@
             tx.account || '',
             catName,
             tx.description || '',
+            tx.note || '',
             tx.user || '',
             amountFormatted,
             txStatus,
@@ -6590,6 +6644,7 @@
         const categoryInput = document.getElementById('posten-category');
         const dueDateModalInput = document.getElementById('posten-due-date');
         const userModalInput = document.getElementById('posten-user');
+        const noteModalInput = document.getElementById('posten-note');
         const modeRadios = document.querySelectorAll('input[name="postenAmountMode"]');
 
         if (!modal || !openBtn || !postenForm) return;
@@ -6651,6 +6706,7 @@
               userModalInput.value = matchedOpt ? matchedOpt.value : '';
             }
             if (prefill.dueDate && dueDateModalInput) dueDateModalInput.value = prefill.dueDate;
+            if (prefill.note && noteModalInput) noteModalInput.value = prefill.note;
             if (prefill.category && categoryInput) {
               const hasOption = Array.from(categoryInput.options).some(function (opt) {
                 return opt.value === prefill.category;
@@ -6723,6 +6779,7 @@
             category: categoryInput.value,
             account: 'Bank',
             user: userModalInput.value.trim(),
+            note: noteModalInput ? noteModalInput.value.trim() : '',
             dueDate: dueDateModalInput.value,
             receiptUrl: '',
             fileBase64: '',
@@ -6935,6 +6992,13 @@
               subDiv.textContent = 'Zuständig: ' + (todo.user || '–') + ' · Frist: ' + formatDate(todo.dueDate);
               content.appendChild(subDiv);
 
+              if (todo.note && String(todo.note).trim()) {
+                const noteDiv = document.createElement('div');
+                noteDiv.className = 'item-note-line';
+                noteDiv.textContent = 'Notiz: ' + String(todo.note).trim();
+                content.appendChild(noteDiv);
+              }
+
               const deleteBtn = document.createElement('button');
               deleteBtn.type = 'button';
               deleteBtn.className = 'todo-delete-btn';
@@ -6998,12 +7062,14 @@
           e.preventDefault();
           if (!validateFormGentle(todoForm)) return;
 
+          const noteEl = document.getElementById('todo-note');
           const newTodo = {
             id: 'todo_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             title: document.getElementById('todo-title').value.trim(),
             category: document.getElementById('todo-category').value,
             user: document.getElementById('todo-user').value.trim(),
             dueDate: document.getElementById('todo-due-date').value,
+            note: noteEl ? noteEl.value.trim() : '',
             costRelevant: Boolean(document.getElementById('todo-cost-relevant').checked),
             done: false
           };
@@ -7031,7 +7097,8 @@
                 title: todoToConvert.title,
                 category: todoToConvert.category,
                 user: todoToConvert.user,
-                dueDate: todoToConvert.dueDate
+                dueDate: todoToConvert.dueDate,
+                note: todoToConvert.note || ''
               });
             }
           });
